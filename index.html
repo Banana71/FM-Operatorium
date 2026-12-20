@@ -43,12 +43,8 @@
         }
 
         @keyframes gridMove {
-            from {
-                background-position: 0 0, 0 0, center, center;
-            }
-            to {
-                background-position: 0 40px, 40px 0, center, center;
-            }
+            from { background-position: 0 0, 0 0, center, center; }
+            to   { background-position: 0 40px, 40px 0, center, center; }
         }
 
         #taskbar {
@@ -66,9 +62,7 @@
             position: relative;
         }
 
-        #clock {
-            margin-left: auto;
-        }
+        #clock { margin-left: auto; }
 
         .desktop-dock {
             display: flex;
@@ -80,13 +74,8 @@
             z-index: 10;
         }
 
-        .desktop-dock.left {
-            left: 0;
-        }
-
-        .desktop-dock.right {
-            right: 0;
-        }
+        .desktop-dock.left  { left: 0; }
+        .desktop-dock.right { right: 0; }
 
         .icon {
             width: 120px;
@@ -128,7 +117,7 @@
             color: #48E0D0;
             text-shadow:
                 0 0 5px #70E0D0,
-                0 0 15px #90E0D0;          /* 2 statt 4 Lagen */
+                0 0 15px #90E0D0;
             background-color: rgba(0,0,0,0.6);
             padding: 2px 4px;
             display: inline-block;
@@ -195,9 +184,7 @@
             z-index: 10;
             display: none;
         }
-        .window.interacting .iframe-shield {
-            display: block;
-        }
+        .window.interacting .iframe-shield { display: block; }
 
         .resize-handle {
             position: absolute;
@@ -245,9 +232,8 @@
         .icon-row {
             display: flex;
             flex-direction: row;
-            gap: 10px;          /* Abstand zwischen den Icons */
+            gap: 10px;
         }
-
     </style>
 </head>
 <body>
@@ -258,27 +244,23 @@
     </div>
 
     <div class="desktop-dock left">
-        <!-- Erste Zeile: zwei Icons nebeneinander -->
         <div class="icon-row">
-            <!-- Soundplantage (neues Icon, falls noch nicht vorhanden) -->
             <div class="icon" onclick="window.open('https://github.com/Banana71/Soundplantage', '_blank')">
                 <div class="icon-art">🎶</div>
                 <div class="icon-label">DreamDexed Performance</div>
             </div>
 
-            <!-- PERFLIST (bestehendes Icon) -->
             <div class="icon" onclick="openWindow('perflist', 'PERFLIST DOKU', 'https://cdn.jsdelivr.net/gh/Banana71/Soundplantage@main/Performance%20List.pdf', '880px', '740px')">
                 <div class="icon-art">📋</div>
                 <div class="icon-label">PERFLIST.PDF</div>
             </div>
-                    <!-- Chord Scanner -->
+
             <div class="icon" onclick="openWindow('chordscanner', 'CHORD SCANNER', 'chordscanner.html', '400px', '700px')">
                 <div class="icon-art">🎵</div>
                 <div class="icon-label">CHORD SCAN</div>
             </div>
         </div>
 
-        <!-- Zweite Zeile und folgende: untereinander -->
         <div class="icon" onclick="openWindow('dx7-sheet', 'DX7 DATA SHEET', 'operatorium.html')">
             <div class="icon-art">📄</div>
             <div class="icon-label">DX7 SHEET</div>
@@ -289,10 +271,11 @@
             <div class="icon-label">RADIO</div>
         </div>
 
-       <div class="icon" onclick="openWindow('soundcloud', 'MINIDEXED-DEMO', 'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/soundplantage/sets/minidexed2&color=%2370e0d0&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false', '440px', '700px')">            <div class="icon-art">🎹</div>
+        <div class="icon" onclick="openWindow('soundcloud', 'MINIDEXED-DEMO', 'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/soundplantage/sets/minidexed2&color=%2370e0d0&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false', '440px', '700px')">
+            <div class="icon-art">🎹</div>
             <div class="icon-label">MINIDEXED-DEMO</div>
         </div>
- </div>
+    </div>
 
     <div class="desktop-dock right">
         <div class="icon" onclick="window.open('https://github.com/probonopd/MiniDexed', '_blank')">
@@ -310,7 +293,6 @@
             <div class="icon-label">ARPEGGIATOR</div>
         </div>
 
-        <!-- NEU: Campanile -->
         <div class="icon" onclick="openWindow('campanile', 'CAMPANILE.SYS', 'campanile.html', '500px', '800px')">
             <div class="icon-art">🔔</div>
             <div class="icon-label">CAMPANILE</div>
@@ -319,6 +301,18 @@
         <div class="icon" onclick="openWindow('pacman', 'PAC-MAN.EXE', 'https://freepacman.org', '700px', '720px')">
             <div class="icon-art">🍒</div>
             <div class="icon-label">PAC-MAN</div>
+        </div>
+
+        <!-- Regen-Radar / Wetter – öffnet im neuen Tab -->
+        <div class="icon" onclick="window.open('wetter.html', '_blank')">
+            <div class="icon-art">🌧️</div>
+            <div class="icon-label">WETTER</div>
+        </div>
+
+        <!-- Mikrofone – öffnet im neuen Tab -->
+        <div class="icon" onclick="window.open('mikrofone.html', '_blank')">
+            <div class="icon-art">🎤</div>
+            <div class="icon-label">MIKROFONE</div>
         </div>
     </div>
 
