@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soundplantage - Mikrofone</title>
+<style>
+  :root{
+    --bg:#0f1117; --card:#181c24; --card-hover:#1e2430;
+    --ink:#e8ecf2; --muted:#8a95a8; --line:#2a3140;
+    --accent:#4f8cff; --accent-soft:#1a2a4a;
+    --pos:#4ade80; --pos-bg:#13261a; --neg:#f87171; --neg-bg:#2a1518;
+    --star-empty:#3a4456; --star-fill:#ffa41c;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{
+    flex:none; padding:8px 40px 8px;
+    display:flex; align-items:baseline; gap:16px;
+    border-bottom:1px solid var(--line); background:var(--card);
+  }
+  header h1{margin:0; font-size:26px; letter-spacing:-.4px}
+  header .sub{margin:0; color:var(--muted); font-size:13px}
+  main{
+    flex:1; padding:18px 40px 24px;
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px; align-content:start;
+  }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:14px; display:flex; gap:14px; align-items:flex-start;
+    cursor:pointer; overflow:hidden; text-align:left;
+    font:inherit; color:inherit; width:100%;
+    transition:border-color .15s, box-shadow .15s, transform .15s, background .15s;
+  }
+  .card:hover,.card:focus-visible{
+    border-color:var(--accent); background:var(--card-hover);
+    box-shadow:0 6px 24px rgba(79,140,255,.15);
+    outline:none; transform:translateY(-1px);
+  }
+
+  /* ---------- Bildspalte mit Sternen ---------- */
+  .media-col{
+    flex:none; width:140px; display:flex; flex-direction:column;
+    gap:7px; align-items:center;
+  }
+  .media{
+    width:140px; height:120px; border-radius:10px;
+    background:#12161d; border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .media img{max-width:100%; max-height:100%; object-fit:contain; display:block}
+  .ph{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; width:100%; height:100%; padding:8px; text-align:center;
+    color:var(--muted); font-size:10px; line-height:1.25;
+  }
+  .ph strong{color:var(--ink); font-size:12px}
+  .ph svg{width:26px; height:26px; stroke:var(--muted); fill:none; stroke-width:1.6; opacity:.7}
+
+  .rating-row{
+    display:flex; align-items:center; justify-content:center;
+    flex-wrap:wrap; gap:4px; width:100%; line-height:1;
+    font-size:11px;
+  }
+  .stars{position:relative; display:inline-block; font-size:12px; line-height:1; letter-spacing:.5px}
+  .stars-bg{color:var(--star-empty)}
+  .stars-fill{
+    position:absolute; top:0; left:0; overflow:hidden; white-space:nowrap;
+    color:var(--star-fill); width:var(--pct);
+  }
+  .rating-val{color:var(--ink); font-weight:600; font-size:11px}
+  .rating-count{color:var(--muted); font-size:10px}
+  .rating-none{font-size:10px; color:var(--muted); font-style:italic; text-align:center}
+
+  /* ---------- Textspalte ---------- */
+  .card-body{min-width:0; display:flex; flex-direction:column; gap:6px; flex:1; height:100%}
+  .hersteller{
+    font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--accent);
+  }
+  .modell{font-size:19px; font-weight:700; line-height:1.15; letter-spacing:-.2px}
+  .chips{display:flex; flex-wrap:wrap; gap:6px}
+  .chip{
+    font-size:11px; padding:3px 8px; border-radius:999px;
+    background:var(--accent-soft); color:#9dc0ff; white-space:nowrap;
+  }
+  .chip.neutral{background:#1e2430; color:var(--muted)}
+  .sep{
+    border:none; border-top:1px solid var(--line);
+    margin:3px 0 1px; width:100%;
+  }
+  .kurz{
+    font-size:13px; line-height:1.45; color:var(--muted); margin:0;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .sw{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px;
+    font-size:11.5px; line-height:1.4; margin-top:auto;
+    padding-top:4px;
+  }
+  .sw ul{margin:0; padding-left:14px}
+  .sw li+li{margin-top:2px}
+  .sw .pos{color:var(--pos)} .sw .neg{color:var(--neg)}
+  .sw strong{display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:2px}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(5,8,14,.7);
+    display:flex; align-items:center; justify-content:center; padding:32px;
+    z-index:50; backdrop-filter:blur(3px);
+  }
+  .overlay[hidden]{display:none}
+  .modal{
+    background:var(--card); border-radius:16px; width:min(920px,100%);
+    max-height:calc(100vh - 64px); display:flex; flex-direction:column;
+    box-shadow:0 24px 80px rgba(0,0,0,.6); position:relative;
+    border:1px solid var(--line); animation:pop .16s ease-out;
+  }
+  @keyframes pop{from{opacity:0; transform:scale(.97)} to{opacity:1; transform:scale(1)}}
+  .close{
+    position:absolute; top:12px; right:12px; width:34px; height:34px;
+    border-radius:9px; border:1px solid var(--line); background:var(--card);
+    font-size:20px; line-height:1; color:var(--muted); cursor:pointer;
+    z-index:10;
+  }
+  .close:hover{background:var(--card-hover); color:var(--ink)}
+  .modal-body{padding:22px 24px 24px; overflow:auto}
+  .modal-body h2{margin:2px 0 4px; font-size:26px; letter-spacing:-.4px}
+  .modal-body .lead{margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.5}
+  .top{display:flex; gap:20px; align-items:flex-start; margin-bottom:18px}
+
+  /* ---------- Detailbild mit Preisschild ---------- */
+  .detail-media-wrap{
+    position:relative; flex:none;
+    width:190px; height:190px;
+  }
+  .detail-image{
+    width:100%; height:100%; padding:10px;
+    border:1px solid var(--line); border-radius:12px; background:#0b111b;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .detail-image img{max-width:100%; max-height:100%; object-fit:contain; display:block}
+  .detail-image .ph{font-size:11px}
+  .detail-image-link{
+    display:block; width:100%; height:100%; border-radius:12px;
+    transition:box-shadow .15s;
+  }
+  .detail-image-link:hover{box-shadow:0 0 0 2px var(--accent)}
+
+  .price-tag{
+    position:absolute;
+    top:-10px; right:-14px;
+    background:linear-gradient(135deg,#ffc247 0%,#ff8a00 100%);
+    color:#1a0f00;
+    font-weight:800;
+    font-size:15px;
+    padding:6px 12px 6px 20px;
+    border-radius:8px;
+    transform:rotate(9deg);
+    box-shadow:0 6px 16px rgba(255,138,0,.45), inset 0 0 0 1px rgba(255,255,255,.25);
+    z-index:5;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    line-height:1;
+    transform-origin:top right;
+    pointer-events:none;
+  }
+  .price-tag::before{
+    content:"";
+    position:absolute;
+    top:50%; left:7px;
+    width:6px; height:6px;
+    border-radius:50%;
+    background:rgba(26,15,0,.35);
+    transform:translateY(-50%);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.45);
+  }
+  .price-tag .old{
+    display:block; font-size:9.5px; font-weight:700;
+    opacity:.75; letter-spacing:.04em; text-transform:uppercase;
+    margin-bottom:1px; padding-right:2px;
+  }
+
+  .specs{
+    margin:0; flex:1; display:grid; grid-template-columns:auto 1fr;
+    gap:6px 14px; font-size:13px; align-content:start;
+  }
+  .specs dt{color:var(--muted); white-space:nowrap}
+  .specs dd{margin:0; font-weight:600}
+  .specs dd .src{color:var(--muted); font-weight:400; font-size:12px}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px}
+  .box{border-radius:10px; padding:12px 14px; font-size:13px}
+  .box h3{margin:0 0 6px; font-size:12px; letter-spacing:.07em; text-transform:uppercase}
+  .box.pos{background:var(--pos-bg)} .box.pos h3{color:var(--pos)}
+  .box.neg{background:var(--neg-bg)} .box.neg h3{color:var(--neg)}
+  .box ul,.sec ul{margin:0; padding-left:17px; line-height:1.55}
+  .box li+li,.sec li+li{margin-top:3px}
+  .sec{margin-bottom:14px; font-size:13.5px}
+  .sec h3{
+    margin:0 0 6px; font-size:12px; letter-spacing:.07em;
+    text-transform:uppercase; color:var(--accent);
+  }
+  .tags{display:flex; flex-wrap:wrap; gap:7px; list-style:none; padding:0; margin:0}
+  .tags li{background:#1e2430; border-radius:999px; padding:4px 11px; font-size:12.5px; color:var(--muted)}
+  .note-box{
+    font-size:12.5px; color:#c2cedd; background:#12161d;
+    border:1px dashed var(--line); border-radius:8px;
+    padding:10px 12px; line-height:1.55; margin-bottom:14px;
+  }
+  .note-box strong{color:var(--accent)}
+  .btn-link{
+    display:inline-block; margin-top:4px; font-size:12px; color:var(--accent);
+    text-decoration:none; border-bottom:1px dotted var(--accent);
+  }
+  .btn-link:hover{color:#7ba9ff}
+
+  @media (max-width:1400px){
+    main{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:760px){
+    header{padding:8px 18px} main{padding:14px 18px; grid-template-columns:1fr}
+    .top{flex-direction:column} .cols{grid-template-columns:1fr}
+    .sw{grid-template-columns:1fr}
+    .detail-media-wrap{width:150px; height:150px}
+    .price-tag{font-size:13px; padding:5px 10px 5px 18px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Soundplantage - Mikrofone</h1>
+  <p class="sub">10 Mikrofone · alphabetisch nach Hersteller · Karte anklicken für Details</p>
+</header>
+
+<main id="grid"></main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="close" id="closeBtn" aria-label="Schließen">×</button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATEN
+   ratingValue / ratingCount: Bewertung (null = keine Anzeige)
+   preis / preisLabel / preisQuelle: Preisschild im Modal
+   shopLink: Klick aufs Detailbild → Thomann (leer = kein Link)
+   ========================================================= */
+const MICS = [
+  {
+    hersteller:"Behringer", modell:"ECM 8000",
+    kurz:"Lineares Messmikrofon mit Kugelcharakteristik – günstig und erstaunlich neutral.",
+    bild:"bilder/ecm8000.jpg",
+    herstellerLink:"https://www.behringer.com/product.html?modelCode=0505-AAA",
+    shopLink:"https://www.thomann.de/de/behringer_ecm_8000.htm",
+    ratingValue:4.4, ratingCount:null, ratingSource:"Thomann-Rezensionen (überwiegend positiv) · Näherungswert",
+    preis:"22 €", preisQuelle:"Musikhammer",
+    specs:{"Typ":"Elektret-Kondensator","Bauform":"Stirnseitig (End-Address)","Richtcharakteristik":"Kugel","Anschluss":"XLR",
+           "Frequenzgang":"20 Hz – 20 kHz (±2 dB)","Phantomspeisung":"15 – 48 V","Gewicht":"136 g"},
+    positiv:["Sehr linearer, ungefärbter Frequenzgang","Ideal für Raum- und Frequenzgangmessungen",
+             "Kugel nimmt den Raum gleichmäßig auf","Preiswert, inkl. Koffer und Halterung"],
+    negativ:["Kein eigenes Kalibrierfile – für Profimessungen nur bedingt",
+             "Nimmt viel Raumhall und Nebengeräusche mit","Kein Pad, kein Low-Cut",
+             "Verarbeitung dem Preis entsprechend"],
+    einsatz:["Raumakustik-Messung","Frequenzgang-Analyse (z. B. mit REW)","Einsteiger- und Vergleichsmessungen"],
+    tipps:[
+      "Nutze keine Kalibrierungsdatei, die nicht für DEIN Exemplar erstellt wurde – das kann die Messung verschlechtern",
+      "Für einfache Vorher-Nachher-Messungen von Akustikmaßnahmen (z. B. mit REW) ist das Mikrofon völlig ausreichend",
+      "Auf Stativ mit Spinne montieren, um Körperschall zu vermeiden",
+      "Nicht zu nah an Wände/Reflexionsflächen stellen – die Kugel nimmt den ganzen Raum auf"
+    ],
+    hinweis:"Für präzise Messungen ist eine individuelle Kalibrierdatei wichtig – „linear“ bedeutet nicht automatisch „kalibriert“. Behringer nennt 20 Hz – 20 kHz, Kugelcharakteristik und 15 – 48 V Phantomspeisung."
+  },
+  {
+    hersteller:"Elgato", modell:"Wave DX",
+    kurz:"Dynamisches Broadcast- und Sprachmikrofon (Kapsel von LEWITT) – warm, detailreich und unempfindlich gegen Raumhall.",
+    bild:"bilder/wave_dx.jpg",
+    herstellerLink:"https://www.elgato.com/de/de/p/wave-dx-dynamic-microphone",
+    shopLink:"https://www.thomann.de/de/elgato_wave_dx.htm",
+    ratingValue:4.8, ratingCount:88, ratingSource:"Elgato / Händler-Nutzerbewertungen",
+    preis:"80 €", preisQuelle:"Marktpreis (UVP 100 €)",
+    specs:{
+      "Typ":"Dynamisch (LEWITT-Kapsel)",
+      "Bauform":"Stirnseitig (End-Address)",
+      "Richtcharakteristik":"Niere",
+      "Anschluss":"XLR (3-polig)",
+      "Frequenzgang":"50 Hz – 15 kHz",
+      "Empfindlichkeit":"2,5 mV/Pa (−52 dBV/Pa)",
+      "Impedanz":"600 Ω",
+      "Phantomspeisung":"Keine erforderlich",
+      "Gewicht":"440 g"
+    },
+    positiv:[
+      "Detailreicher, warmer Klang für Sprache und Gesang (in Kooperation mit LEWITT entwickelt)",
+      "Sehr gute Ausblendung von Tastatur- und Raumgeräuschen",
+      "Funktioniert an jedem Standard-XLR-Interface ohne zusätzlichen Booster/Cloudlifter",
+      "Integrierter Popfilter sowie abnehmbare Mono-Schwenkhalterung (inkl. 3/8\"- und 1/4\"-Adapter)"
+    ],
+    negativ:[
+      "Frequenzgang auf 50 Hz – 15 kHz begrenzt (für Instrumente weniger universell)",
+      "Keine Hardware-Schalter (weder Low-Cut noch Pad oder Mute)",
+      "Benötigt bei leisen Stimmen ca. 45 dB sauberes Preamp-Gain",
+      "XLR-Kabel und Stativ/Mikrofonarm nicht im Lieferumfang"
+    ],
+    einsatz:[
+      "Streaming und Gaming",
+      "Podcast und Voice-Over",
+      "Sprache und Moderation im unbehandelten Raum",
+      "Gesang (Nahbesprechung)"
+    ],
+    tipps:[
+      "Stirnseitig direkt von vorne in einem Abstand von 8–12 cm besprechen – so klingt die Stimme voll und Raumhall wird minimiert",
+      "Starte am Audio-Interface mit ca. 45 dB Gain und regle bei Bedarf fein nach",
+      "48 V Phantomspeisung am Interface deaktiviert lassen (wird nicht benötigt)",
+      "Die Mono-Schwenkhalterung lässt sich auf die andere Gehäuseseite umsetzen, damit das XLR-Kabel nicht eingeklemmt wird"
+    ],
+    hinweis:"Das Wave DX wurde von Elgato gemeinsam mit LEWITT Audio speziell für Nahbesprechung entwickelt und verfügt über einen mehrstufigen internen Popfilter aus Akustikschaum und Nylon. Mit 2,5 mV/Pa liefert es mehr Ausgangspegel als viele klassische Broadcast-Mikrofone und benötigt keinen Inline-Vorverstärker."
+  },
+  {
+    hersteller:"RØDE", modell:"NT1 (Urversion, silber)",
+    kurz:"Silbernes Original-NT1 mit 1-Zoll-Großmembran – extrem rauscharm und detailreich.",
+    bild:"bilder/nt1.jpg",
+    herstellerLink:"https://rode.com/de-de/products/nt1",
+    shopLink:"",
+    ratingValue:null, ratingCount:null, ratingSource:"Keine belastbaren Daten für das silberne Ur-NT1",
+    preis:"159 €", preisLabel:"Preis (damals)", preisQuelle:"Kaufpreis ca. 2015",
+    specs:{
+      "Typ":"Großmembran-Kondensator, 1 Zoll",
+      "Bauform":"Seitlich besprochen (Side-Address) · goldener Punkt = vorne",
+      "Richtcharakteristik":"Niere",
+      "Frequenzgang":"20 Hz – 20 kHz",
+      "Eigenrauschen":"4,5 dB(A)",
+      "Max. SPL":"132 dB (@ 1 kHz, 1 % THD)",
+      "Empfindlichkeit":"−29 dB re 1 V/Pa (35 mV/Pa) ± 2 dB",
+      "Impedanz":"100 Ω",
+      "Phantomspeisung":"24 V oder 48 V",
+      "Gewicht":"ca. 440 g"
+    },
+    positiv:["Extrem rauscharm (4,5 dB(A)) – ideal für leise Quellen",
+             "Ausgewogener Frequenzgang mit seidiger, breiter Höhenanhebung um ca. 7 kHz",
+             "Interne Kapselaufhängung gegen Körperschall",
+             "Sehr gutes Preis-Leistungs-Verhältnis"],
+    negativ:["Kein Pad und kein Low-Cut-Schalter","Leichtes Gehäuse überträgt Stativ-Resonanzen",
+             "Für extreme Nahbesprechung weniger geeignet"],
+    einsatz:["Studio-Gesang","Podcast und Voice-Over","Akustische Instrumente, Gitarren-Cabinet","Keyboard-Amp abnehmen"],
+    tipps:[
+      "Wird seitlich besprochen (besungen): Der kleine goldene Punkt am Gehäuse markiert die aktive Vorderseite (Einsprechseite)",
+      "Sänger etwa 15 cm über der Nase positionieren und das Mikrofon von oben auf den Mund richten – reduziert Popp- und Zischlaute effektiver als ein Popfilter",
+      "10–15 cm Abstand für ausgewogenen Klang; bei zu viel Bass etwas weiter weg gehen",
+      "Bei lauten Quellen externen Pad vorschalten (das Ur-NT1 hat keinen eigenen Pad-Schalter)",
+      "Immer mit Spinne (SM6) arbeiten, um Stativ-Resonanzen zu minimieren"
+    ],
+    hinweis:"Es handelt sich um das silberne Original-NT1 (Urversion), nicht um die schwarze 4. Generation und nicht um das NT1-A. RØDE hat mehrere NT1-Generationen mit abweichenden Werten veröffentlicht – die oben genannten Daten gelten für das silberne Ur-NT1. Der Preis ist der damalige Kaufpreis (ca. 2015), kein aktueller Neupreis."
+  },
+  {
+    hersteller:"Samson", modell:"C01",
+    kurz:"Großmembran-Kondensator mit warmem Bass – liefert bei moderatem Gain brauchbare Ergebnisse, rauscht aber bei starker Vorverstärkung.",
+    bild:"bilder/c01.jpg",
+    herstellerLink:"https://samsontech.com/products/microphones/condenser-microphones/c01/",
+    shopLink:"https://www.thomann.de/de/samson_c01.htm",
+    ratingValue:4.7, ratingCount:39, ratingSource:"eBay-Nutzerbewertungen",
+    preis:"77 €", preisQuelle:"Musicstore",
+    specs:{"Typ":"Kondensator, Großmembran 19 mm","Bauform":"Seitlich besprochen (Side-Address) · blaue LED = vorne",
+           "Richtcharakteristik":"Unklar – Herstellerangaben widersprüchlich",
+           "Anschluss":"XLR","Frequenzgang":"40 Hz – 18 kHz","Max. SPL":"136 dB",
+           "Empfindlichkeit":"−33 dB/Pa","Phantomspeisung":"36 – 52 V"},
+    positiv:["Liefert bei moderatem Gain durchaus brauchbare Ergebnisse",
+             "Warmer, runder Bass und detaillierte Höhen",
+             "Robustes Metallgitter, goldbeschichtete XLR-Kontakte",
+             "Sehr günstig für Einsteiger"],
+    negativ:["Rauscht bei sehr hohem Gain deutlich hörbar",
+             "Kein Pad, kein Low-Cut",
+             "Fängt in kleinen Räumen schnell Raumhall ein",
+             "Herstellerangaben zur Richtcharakteristik widersprüchlich (Niere vs. Superniere)"],
+    einsatz:["Gesang und Sprache (bei normalem Pegel / mit Noise Gate)","Akustische Gitarre und akustische Instrumente",
+             "Drum-Overheads (für lautere Quellen)","Playback- und Showeinsätze"],
+    tipps:[
+      "Wird seitlich besprochen (besungen): Die blaue LED unter dem Korb zeigt an, wo vorne ist (Einsprechseite)",
+      "Geheimtipp für die Bühne: Als Playback- und Showmikrofon macht das C01 optisch ordentlich was her und steckt dank massivem Gehäuse selbst wilde Helikopter-Einlagen am XLR-Kabel klaglos weg – für maximale Authentizität bleibt das Kabel natürlich eingesteckt, nur der Fader am Mixer gehört ganz nach unten",
+      "Gain am Interface moderat halten (nicht voll aufreißen), damit das Eigenrauschen im Rahmen bleibt – bei Bedarf in der DAW mit einem Noise Gate oder Expander nachhelfen",
+      "Kein aggressives Noise Removal / Denoiser verwenden – das macht Aufnahmen schnell matschig; lieber maßvolle Kompression nutzen",
+      "Akustikgitarre: Höhe 12. Bund, 20–30 cm Abstand; leicht außermittig gegen Popplaute"
+    ],
+    hinweis:"Samson nennt auf derselben Produktseite an einer Stelle Niere, in der Spezifikationstabelle Superniere – die Richtcharakteristik ist herstellerseitig widersprüchlich und wird deshalb bewusst als ungeklärt geführt. Bei normalen Aufnahmepegeln arbeitet das C01 ordentlich, erst bei weit aufgedrehtem Gain tritt das Eigenrauschen merklich hervor."
+  },
+  {
+    hersteller:"Samson", modell:"C02",
+    kurz:"Kleinmembran-Kondensator mit transparentem, linearem Klang – präzise für Akustikinstrumente und Overheads.",
+    bild:"bilder/c02.jpg",
+    herstellerLink:"https://samsontech.com/products/microphones/condenser-microphones/c02/",
+    shopLink:"https://www.thomann.de/de/samson_c02.htm",
+    ratingValue:4.8, ratingCount:5, ratingSource:"Testbericht.de (5 Nutzerbewertungen)",
+    preis:"64 €", preisLabel:"Stück", preisQuelle:"Händlerpreis (Testbericht.de)",
+    specs:{"Typ":"Kondensator, Kleinmembran","Bauform":"Stirnseitig (End-Address)","Richtcharakteristik":"Niere","Anschluss":"XLR",
+           "Frequenzgang":"40 Hz – 20 kHz","Max. SPL":"134 dB","Empfindlichkeit":"10 mV/Pa (−40 dBV/Pa)",
+           "Impedanz":"200 Ω","Phantomspeisung":"48 V","Gewicht":"170 g"},
+    positiv:["Lineare, transparente Wiedergabe",
+             "Sehr gute Transienten – ideal für Becken und Akustik",
+             "Klein, unauffällig und leicht zu positionieren",
+             "Hoher Grenzschalldruck (134 dB)"],
+    negativ:["Eigenrauschen ca. 22 dB(A) – für sehr leise Quellen weniger geeignet",
+             "Kein Pad/Low-Cut (je nach Version)","Nur Niere",
+             "Regulär meist nur als Paar im Handel erhältlich"],
+    einsatz:["Hi-Hat und Becken / Spot-Mikrofon","Akustikgitarre und Zupfinstrumente",
+             "Klavier / Flügel (Spot-Abnahme)","Raum- und Ambience-Mikrofon"],
+    tipps:[
+      "Akustikgitarre: Stirnseitig auf den 12. Bund ausrichten (ca. 20–30 cm Abstand) für einen ausgewogenen Mix aus Brillanz und Korpus",
+      "An Hi-Hat oder Ride-Becken leicht angewinkelt von oben positionieren, um Luftzug und Übersprechen der Snare zu reduzieren",
+      "Bei Kombination mit einem zweiten Mikrofon (z. B. Großmembran) auf gleiche Abstände zur Schallquelle für Phasentreue achten",
+      "Windschutz bei Außenaufnahmen oder starker Luftbewegung verwenden"
+    ]
+  },
+  {
+    hersteller:"Sennheiser", modell:"E 835 S",
+    kurz:"Robuster Live-Allrounder mit Schalter: klar, präsent und rückkopplungssicher.",
+    bild:"bilder/e835s.jpg",
+    herstellerLink:"https://www.sennheiser.com/de-de/catalog/products/mikrofon/e-835/e-835-s-ptt-390020",
+    shopLink:"https://www.thomann.de/de/sennheiser_e835s.htm",
+    ratingValue:4.8, ratingCount:763, ratingSource:"Thomann-Nutzerbewertungen",
+    preis:"93 €", preisQuelle:"Kirstein",
+    specs:{"Typ":"Dynamisch","Bauform":"Stirnseitig (End-Address)","Richtcharakteristik":"Niere","Anschluss":"XLR",
+           "Frequenzgang":"40 Hz – 16 kHz","Empfindlichkeit":"2,7 mV/Pa","Impedanz":"350 Ω",
+           "Gewicht":"330 g","Besonderheit":"Ein/Aus-Schalter"},
+    positiv:["Klarer, präsenter Klang","Nierencharakteristik relativ tolerant gegenüber seitlichen Bewegungen",
+             "Hohe Rückkopplungssicherheit","Robustes Metallgehäuse, Brummkompensationsspule, Kapselfederung"],
+    negativ:["Frequenzgang endet bei 16 kHz – weniger „Luft“ als beim E 945",
+             "Schalter kann versehentlich stumm schalten","Bei größerem Abstand steigt der Raumanteil"],
+    einsatz:["Live-Gesang","Sprache und Moderation","Bühne allgemein","Backing-Vocals und Ansagen"],
+    tipps:[
+      "Stirnseitig besprechen/besingen: Bei Sprache zunächst 5–15 cm testen; leichte seitliche Besprechung reduziert Plosivlaute",
+      "Nicht direkt in den Korb pusten – etwas oberhalb oder seitlich am Mund vorbeizielen",
+      "Die Nieren-Rückseite dämpft Schall von hinten – seitliche Störquellen durch Drehen des Mikrofons testen",
+      "Bei Kopfbewegungen einen Kompromiss aus durchschnittlichem Abstand und gewünschtem Nahbesprechungseffekt wählen"
+    ]
+  },
+  {
+    hersteller:"Sennheiser", modell:"E 945",
+    kurz:"Superniere mit satter Wärme und viel Gain-before-Feedback für laute Bühnen.",
+    bild:"bilder/e945.jpg",
+    herstellerLink:"https://www.sennheiser.com/de-de/catalog/products/mikrofon/e-945/e-945-009422",
+    shopLink:"https://www.thomann.de/de/sennheiser_e945_gesangsmikrofon.htm",
+    ratingValue:4.8, ratingCount:787, ratingSource:"Thomann-Nutzerbewertungen",
+    preis:"175 €", preisQuelle:"Thomann",
+    specs:{"Typ":"Dynamisch","Bauform":"Stirnseitig (End-Address)","Richtcharakteristik":"Superniere","Anschluss":"XLR",
+           "Frequenzgang":"40 Hz – 18 kHz","Empfindlichkeit":"2,0 mV/Pa ±3 dB","Impedanz":"350 Ω",
+           "Gewicht":"365 g"},
+    positiv:["Satte Wärme und lebendige Fülle","Superniere blendet seitlichen Bühnenschall stärker aus",
+             "Sehr gute Isolierung auf lauten Bühnen","Abgedichtete Luftkammer gegen Griffgeräusche"],
+    negativ:["Superniere hat eine rückwärtige Empfindlichkeitskeule",
+             "Ausrichtung und Kopfbewegungen kritischer als bei einer Niere",
+             "Geringere nominelle Empfindlichkeit als das E 835 S","Kein Schalter (Version ohne S)"],
+    einsatz:["Live-Gesang in Rock und Metal","Laute Bühnen und große Bands","Sprache in lauter Umgebung"],
+    tipps:[
+      "Stirnseitig direkt in die Spitze singen/sprechen – bei Superniere ist eine präzise axiale Ausrichtung besonders wichtig",
+      "Wichtig: Superniere hat eine Keule direkt hinten – Monitor niemals direkt hinter das Mikrofon stellen, sondern im Winkel von 120–130° seitlich",
+      "Die seitlichen Nullstellen liegen typischerweise bei ungefähr ±125°; die rückwärtige Keule bleibt vorhanden",
+      "Bei Ansagen als Keyboarder: nahe am Mund bleiben und stabilen Abstand halten"
+    ]
+  },
+  {
+    hersteller:"the t.bone", modell:"MB 78 Beta",
+    kurz:"Günstiger Handheld-Kondensator mit Nierencharakteristik und Low-Cut – sauberer Sound für Einsteiger.",
+    bild:"bilder/mb78.jpg",
+    herstellerLink:"https://www.thomann.de/de/the_tbone_mb78_beta.htm",
+    shopLink:"https://www.thomann.de/de/the_tbone_mb78_beta.htm",
+    ratingValue:4.6, ratingCount:592, ratingSource:"Thomann-Nutzerbewertungen",
+    preis:"55 €", preisQuelle:"Thomann",
+    specs:{"Typ":"Handheld-Kondensator","Bauform":"Stirnseitig (End-Address)","Richtcharakteristik":"Niere","Anschluss":"XLR",
+           "Frequenzgang":"20 Hz – 20 kHz","Empfindlichkeit":"4 mV/Pa (−48 dB)","Impedanz":"200 Ω",
+           "Phantomspeisung":"9 – 52 V","Gewicht":"240 g","Besonderheit":"Low-Cut-Schalter"},
+    positiv:["Sehr sauberer, klarer Sound","Low-Cut-Schalter für mehr Mitten-/Höhenfokus",
+             "Günstig, inkl. Koffer","Funktioniert auch mit schwacher Phantomspeisung"],
+    negativ:["Kein Pad","Niere etwas offener – mehr Übersprechen von hinten",
+             "Verarbeitung dem Preis entsprechend"],
+    einsatz:["Gesang im Homestudio","Akustikgitarre","Homerecording und Podcast","Konferenz und Sprache"],
+    tipps:[
+      "Der interne Low-Cut setzt recht früh ein und nimmt der Stimme Körper – besser den Low-Cut am Mischpult/Interface (ca. 100 Hz) nutzen",
+      "Akustikgitarre: Stirnseitig zwischen Schallloch und Hals zielen",
+      "15–20 cm Abstand gegen Popplaute; ggf. Schaumstoffwindschutz",
+      "Phantomspeisung am Interface prüfen (9–52 V)"
+    ]
+  },
+  {
+    hersteller:"the t.bone", modell:"MB 85 Beta",
+    kurz:"Dynamischer Supernieren-Allrounder mit enormem Grenzschalldruck – nimmt alles, aber mit Griffgeräusch-Problem.",
+    bild:"bilder/mb85.jpg",
+    herstellerLink:"https://www.thomann.de/de/the_tbone_mb_85_beta.htm",
+    shopLink:"https://www.thomann.de/de/the_tbone_mb_85_beta.htm",
+    ratingValue:4.5, ratingCount:320, ratingSource:"Thomann-Nutzerbewertungen",
+    preis:"40 €", preisQuelle:"Thomann",
+    specs:{"Typ":"Dynamisch","Bauform":"Stirnseitig (End-Address)","Richtcharakteristik":"Superniere","Anschluss":"XLR",
+           "Frequenzgang":"20 Hz – 17 kHz","Max. SPL":"155 dB","Empfindlichkeit":"2,4 mV/Pa @ 1 kHz",
+           "Gewicht":"256 g"},
+    positiv:["Extrem hoher Grenzschalldruck (155 dB) – auch für sehr laute Quellen",
+             "Voller, runder Klang","Geringes Eigenrauschen","Leicht (256 g) und robust"],
+    negativ:["Sehr laute Griff- und Stativgeräusche – als Handmikrofon kaum nutzbar",
+             "Kein Low-Cut, kein Pad","Superniere erfordert genaue Ausrichtung",
+             "Klanglich weniger fein als ein Kondensator"],
+    einsatz:["Live-Allrounder: Gesang und Sprache","Drums und Percussion","Gitarren-Cabinet und Bläser","Keyboard-Amp abnehmen"],
+    tipps:[
+      "Griffgeräusche: Hohlraum unter der Kapsel mit Watte auspolstern und Papierstreifen zwischen Kapsel und Gehäuse klemmen – reduziert die Übertragung deutlich",
+      "Immer auf einem Stativ mit Spinne verwenden, niemals in der Hand halten",
+      "Bei P-Lauten etwas zurückhaltender singen – das Mikrofon neigt zu harten Plosiven",
+      "Supernieren-Nullstellen auf störende Schallquellen ausrichten; nicht automatisch die rückwärtige Keule auf die Tastatur zeigen lassen"
+    ]
+  },
+  {
+    hersteller:"the t.bone", modell:"SC 140 (Stereo-Set)",
+    kurz:"Werkseitig gematchtes Kleinmembran-Paar mit Zertifikat – flexibel für Stereo und Overheads.",
+    bild:"bilder/sc140.jpg",
+    herstellerLink:"https://www.thomann.de/de/the_tbone_sc140.htm",
+    shopLink:"https://www.thomann.de/de/the_tbone_sc140_stereoset.htm",
+    ratingValue:4.4, ratingCount:195, ratingSource:"Thomann-Nutzerbewertungen",
+    preis:"99 €", preisQuelle:"Thomann",
+    specs:{
+      "Typ":"Kondensator, Kleinmembran 18 mm",
+      "Bauform":"Stirnseitig (End-Address)",
+      "Richtcharakteristik":"Niere",
+      "Frequenzgang":"20 Hz – 20 kHz",
+      "Empfindlichkeit":"−37,1 dBV/Pa",
+      "Max. SPL":"135 dB (1 % THD > 1 kHz)",
+      "Eigenrauschen":"15,0 dB(A) laut Datenblatt",
+      "Pad":"−10 / −20 dB",
+      "Low-Cut":"75 / 150 Hz",
+      "Phantomspeisung":"48 V",
+      "Gewicht":"91 g pro Mikrofon (ohne Spinne)"
+    },
+    positiv:["Werkseitig gematchtes Paar mit Zertifikat – Pegelabgleich dokumentiert",
+             "Neutraler, detaillierter Klang",
+             "Pad und Low-Cut machen es vielseitig",
+             "Inkl. 2× Spinne, 2× Windschutz, Stereo-Schiene und Alu-Koffer"],
+    negativ:["Nur Niere","Pad-/Low-Cut-Schalter sitzen am Gehäuse – im Dunkeln schlecht sichtbar",
+             "Kleinmembran nimmt Raum und Tastatur deutlich auf"],
+    einsatz:["Drum-Overheads und Hi-Hat","Akustikgitarre, Klavier","Stereo-Aufnahmen (XY, ORTF)","Ambience für Keyboard-Setups"],
+    tipps:[
+      "Overheads: Pad auf -10 dB, Low-Cut auf 75 Hz",
+      "Recorderman-Technik: ein Mikrofon über der Snare, das andere über der Schulter des Drummers, beide gleich weit von Snare und Kick entfernt",
+      "XY = nah und fokussiert, ORTF = breiter; Phasentreue: gleicher Abstand zur Snare",
+      "Dank Zertifikat ist der Pegelabgleich dokumentiert – trotzdem vor der Aufnahme Gain identisch einstellen"
+    ],
+    hinweis:"Laut technischer Tabelle der Thomann-Seite beträgt das Eigenrauschen 15,0 dB(A); im Beschreibungstext steht an einer Stelle 9,2 dB(A). Der Tabellenwert ist maßgeblich. Das Set ist ausdrücklich als gematchtes Paar mit Zertifikat verkauft – die beiden Mikrofone sind werkseitig aufeinander abgestimmt."
+  }
+];
+
+/* ---------- Hilfsfunktionen ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function mediaInnerHTML(m){
+  if(!m.bild){
+    return `<div class="ph">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+      <strong>${esc(m.hersteller)}</strong>
+      <span>${esc(m.modell)}</span>
+      <span>Bild fehlt</span>
+    </div>`;
+  }
+  return `<img src="${esc(m.bild)}" alt="${esc(m.hersteller)} ${esc(m.modell)}" loading="lazy"
+           onerror="this.style.display='none';this.parentNode.querySelector('.ph').style.display='flex'">
+       <div class="ph" style="display:none">
+         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+         <strong>${esc(m.hersteller)}</strong><span>${esc(m.modell)}</span>
+       </div>`;
+}
+
+function mediaHTML(m){
+  return `<div class="media">${mediaInnerHTML(m)}</div>`;
+}
+
+function detailMediaHTML(m){
+  const inner = mediaInnerHTML(m);
+  const imgBox = `<div class="detail-image">${inner}</div>`;
+  const linkedImg = m.shopLink
+    ? `<a class="detail-image-link" href="${esc(m.shopLink)}" target="_blank" rel="noopener" title="Bei Thomann öffnen">${imgBox}</a>`
+    : imgBox;
+  const tag = m.preis
+    ? `<div class="price-tag">${m.preisLabel ? `<span class="old">${esc(m.preisLabel)}</span>` : ''}${esc(m.preis)}</div>`
+    : '';
+  return `<div class="detail-media-wrap">${linkedImg}${tag}</div>`;
+}
+
+function starsHTML(m){
+  if(!m.ratingValue){
+    return `<div class="rating-row" title="${esc(m.ratingSource || '')}">
+      <span class="rating-none">Keine Bewertung</span>
+    </div>`;
+  }
+  const pct = (m.ratingValue / 5 * 100).toFixed(1) + '%';
+  const display = String(m.ratingValue).replace('.', ',');
+  const count = m.ratingCount ? `<span class="rating-count">(${m.ratingCount})</span>` : '';
+  return `<div class="rating-row" title="${esc(m.ratingSource || '')}">
+    <span class="stars" role="img" aria-label="${display} von 5 Sternen" style="--pct:${pct}">
+      <span class="stars-bg">★★★★★</span>
+      <span class="stars-fill">★★★★★</span>
+    </span>
+    <span class="rating-val">${display}</span>${count}
+  </div>`;
+}
+
+/* ---------- Übersicht rendern ---------- */
+const grid = document.getElementById('grid');
+grid.innerHTML = MICS.map((m,i) => {
+  const bauformShort = m.specs["Bauform"].split(' (')[0];
+  return `
+  <button class="card" data-i="${i}" aria-haspopup="dialog">
+    <span class="media-col">
+      ${mediaHTML(m)}
+      ${starsHTML(m)}
+    </span>
+    <span class="card-body">
+      <span class="hersteller">${esc(m.hersteller)}</span>
+      <span class="modell">${esc(m.modell)}</span>
+      <span class="chips">
+        <span class="chip">${esc(m.specs["Typ"])}</span>
+        <span class="chip neutral">${esc(m.specs["Richtcharakteristik"])}</span>
+        <span class="chip neutral">${esc(bauformShort)}</span>
+      </span>
+      <hr class="sep">
+      <span class="kurz">${esc(m.kurz)}</span>
+      <div class="sw">
+        <div class="pos"><strong>Stärken</strong><ul>${m.positiv.slice(0,2).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="neg"><strong>Schwächen</strong><ul>${m.negativ.slice(0,2).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      </div>
+    </span>
+  </button>`;
+}).join('');
+
+/* ---------- Modal ---------- */
+const overlay = document.getElementById('overlay');
+const body = document.getElementById('modalBody');
+const closeBtn = document.getElementById('closeBtn');
+let lastFocus = null;
+
+function openModal(i){
+  const m = MICS[i];
+  const list = arr => `<ul>${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const specs = Object.entries(m.specs)
+    .map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const preisRow = m.preis
+    ? `<dt>${esc(m.preisLabel || 'Preis')}</dt><dd>${esc(m.preis)} <span class="src">· ${esc(m.preisQuelle || '')}</span></dd>`
+    : '';
+  const link = m.herstellerLink
+    ? `<a class="btn-link" href="${esc(m.herstellerLink)}" target="_blank" rel="noopener">Herstellerseite öffnen →</a>`
+    : '';
+  const note = m.hinweis
+    ? `<section class="sec"><h3>Technische Hinweise</h3><div class="note-box">${esc(m.hinweis)}</div></section>`
+    : '';
+
+  body.innerHTML = `
+    <div class="hersteller">${esc(m.hersteller)}</div>
+    <h2 id="modalTitle">${esc(m.modell)}</h2>
+    <p class="lead">${esc(m.kurz)}</p>
+
+    <div class="top">
+      ${detailMediaHTML(m)}
+      <dl class="specs">${specs}${preisRow}</dl>
+    </div>
+
+    <div class="cols">
+      <section class="box pos"><h3>Positiv</h3>${list(m.positiv)}</section>
+      <section class="box neg"><h3>Negativ</h3>${list(m.negativ)}</section>
+    </div>
+
+    <section class="sec">
+      <h3>Einsatzgebiet</h3>
+      <ul class="tags">${m.einsatz.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    </section>
+
+    <section class="sec">
+      <h3>Tipps &amp; Tricks</h3>
+      ${list(m.tipps)}
+    </section>
+
+    ${note}
+    ${link}`;
+
+  lastFocus = document.activeElement;
+  overlay.hidden = false;
+  body.scrollTop = 0;
+  closeBtn.focus();
+}
+
+function closeModal(){
+  overlay.hidden = true;
+  body.innerHTML = '';
+  if(lastFocus) lastFocus.focus();
+}
+
+grid.addEventListener('click', e => {
+  const card = e.target.closest('.card');
+  if(card) openModal(Number(card.dataset.i));
+});
+
+closeBtn.addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if(e.target === overlay) closeModal(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && !overlay.hidden) closeModal();
+});
+</script>
+</body>
+</html>
